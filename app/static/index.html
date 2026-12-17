@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MistakeMap: learn from every SAT mistake</title>
+  <meta name="description" content="An SAT mistake notebook that tells you why you got a question wrong and brings it back until you master it.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22none%22 stroke=%22%232f5bea%22 stroke-width=%2212%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2214%22 fill=%22%232f5bea%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◎</span>
+      <div>
+        <h1>MistakeMap</h1>
+        <p class="tagline">Every SAT mistake, turned into points.</p>
+      </div>
+    </div>
+    <div class="top-stats" aria-label="Your progress">
+      <div><strong id="stat-active">0</strong><span>open</span></div>
+      <div><strong id="stat-due">0</strong><span>due today</span></div>
+      <div><strong id="stat-mastered">0</strong><span>mastered</span></div>
+    </div>
+  </header>
+
+  <p id="insight" class="insight" role="status" aria-live="polite"></p>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-log" aria-controls="panel-log" aria-selected="true">Log a mistake</button>
+    <button role="tab" id="tab-review" aria-controls="panel-review" aria-selected="false">Review <span id="due-badge" class="badge" hidden>0</span></button>
+    <button role="tab" id="tab-map" aria-controls="panel-map" aria-selected="false">Weak-spot map</button>
+    <button role="tab" id="tab-notebook" aria-controls="panel-notebook" aria-selected="false">Notebook</button>
+  </nav>
+
+  <main id="main">
+    <!-- LOG -->
+    <section id="panel-log" role="tabpanel" aria-labelledby="tab-log" class="panel">
+      <div class="grid-2">
+        <form id="log-form" class="card" novalidate>
+          <h2>What did you get wrong?</h2>
+
+          <fieldset class="segmented">
+            <legend>Section</legend>
+            <label><input type="radio" name="section" value="math" checked> Math</label>
+            <label><input type="radio" name="section" value="rw"> Reading &amp; Writing</label>
+          </fieldset>
+
+          <label class="field">Topic
+            <select name="domain" id="domain-select"></select>
+          </label>
+
+          <label class="field">Question (paste it or describe it)
+            <textarea name="question" rows="4" required maxlength="2000"
+              placeholder="If 3x + 7 = 22, what is the value of 6x?"></textarea>
+          </label>
+
+          <div class="row">
+            <label class="field">Your answer
+              <input name="my_answer" required maxlength="200" placeholder="5" autocomplete="off">
+            </label>
+            <label class="field">Correct answer
+              <input name="correct_answer" required maxlength="200" placeholder="30" autocomplete="off">
+            </label>
+            <label class="field">Seconds spent <span class="opt">(optional)</span>
+              <input name="time_spent_sec" type="number" min="0" max="3600" inputmode="numeric" placeholder="60">
+            </label>
+          </div>
+
+          <fieldset class="segmented">
+            <legend>How sure were you?</legend>
+            <label><input type="radio" name="confidence" value="sure"> Sure</label>
+            <label><input type="radio" name="confidence" value="unsure" checked> Unsure</label>
+            <label><input type="radio" name="confidence" value="guess"> Guessed</label>
+          </fieldset>
+
+          <p id="form-error" class="error" role="alert" hidden></p>
+          <button type="submit" class="primary" id="log-submit">Diagnose my mistake</button>
+        </form>
+
+        <div>
+          <div id="diagnosis" class="card diagnosis" hidden aria-live="polite"></div>
+          <div class="card how">
+            <h2>How it works</h2>
+            <ol>
+              <li><strong>Log</strong> a question you missed on practice.</li>
+              <li><strong>Diagnose:</strong> MistakeMap names the type of mistake: careless slip, misread question, concept gap, trap answer or time pressure.</li>
+              <li><strong>Review</strong> it after 1, 3, 7 and 14 days. Miss it again and the cycle restarts.</li>
+              <li><strong>Map</strong> your weak spots across all 8 SAT domains.</li>
+            </ol>
+            <button type="button" class="ghost" id="demo-btn">Try it with sample mistakes</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REVIEW -->
+    <section id="panel-review" role="tabpanel" aria-labelledby="tab-review" class="panel" hidden>
+      <div id="review-area"></div>
+    </section>
+
+    <!-- MAP -->
+    <section id="panel-map" role="tabpanel" aria-labelledby="tab-map" class="panel" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Weak spots by SAT domain</h2>
+          <p class="muted">Darker = more open mistakes (repeat misses count double).</p>
+          <div id="domain-map"></div>
+        </div>
+        <div class="card">
+          <h2>Why you lose points</h2>
+          <p class="muted">Open mistakes by type.</p>
+          <div id="type-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTEBOOK -->
+    <section id="panel-notebook" role="tabpanel" aria-labelledby="tab-notebook" class="panel" hidden>
+      <div class="card">
+        <div class="notebook-head">
+          <h2>Your mistake notebook</h2>
+          <label class="field inline">Show
+            <select id="notebook-filter">
+              <option value="all">All</option>
+              <option value="active">Open</option>
+              <option value="mastered">Mastered</option>
+            </select>
+          </label>
+        </div>
+        <ul id="notebook" class="notebook"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Anonymous by design: no sign-up, no personal data. Your notebook is tied to this browser.
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
